@@ -11,8 +11,11 @@ object Labels {
     /** Blocks and empty cells the recognizer always looks for. */
     val SPECIALS: List<String> = listOf(Species.AIR.name, Species.WOOD.name, Species.METAL.name, Species.COIN.name)
 
-    /** Species that can be frozen (blocks and empty cells cannot). */
-    fun canFreeze(label: String) = label !in SPECIALS
+    /**
+     * Whether a cell showing [label] can be under a barrier. Matches the simulator's
+     * `Species.isFreezable`: only empty cells and the Freeze marker cannot; blocks and coins can.
+     */
+    fun canFreeze(label: String) = label != Species.AIR.name && label != Species.FREEZE.name
 
     /** All labels to look for: the team, its mega form, stage disruptions, then blocks. */
     fun forTeam(names: List<String>, megaLabel: String?, disruptions: List<String> = emptyList()): List<String> {

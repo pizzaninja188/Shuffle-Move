@@ -85,7 +85,7 @@ class RecognitionTest {
 
     @Test
     fun recognizesBuiltInIconsOnSyntheticScreens() {
-        val recognizer = BoardRecognizer(store().classifierFor(labels)) { it !in listOf("Air", "Wood", "Metal", "Coin") }
+        val recognizer = BoardRecognizer(store().classifierFor(labels)) { it != "Air" }
         var correct = 0
         var total = 0
         for (seed in 1L..5L) {
@@ -148,6 +148,35 @@ class RecognitionTest {
         assertEquals(listOf(5, 20), flags.indices.filter { flags[it] })
         // A board of plain light tiles has nothing frozen.
         assertFalse(FrozenDetector.detect(List(36) { cell(false) }).any { it })
+    }
+
+    @Test
+    fun barrierOnBlocksIsKept() {
+        val recognizer = BoardRecognizer(store().classifierFor(labels)) { it != "Air" }
+        val rect = BoardRect(14f, 1310f, 1050f)
+        val w = 1080
+        val h = 2340
+        val grid = MutableList(36) { team[it % team.size] }
+        grid[3] = "Wood"
+        grid[10] = "Wood"
+        grid[17] = "Air"
+        val shot = screen(grid, rect, w, h, bg = 0xFFE4DCC8.toInt(), iconScale = 0.86f, dim = 0.9f)
+        // Ice frame on the first Wood and on the Air cell.
+        for (i in listOf(3, 17)) {
+            val box = rect.cellBox(i / 6 + 1, i % 6 + 1)
+            val s = box[2]
+            val edge = (s * CellFeature.MARGIN).toInt() // ice frame stays outside the classifier crop
+            for (y in 0 until s) for (x in 0 until s) {
+                if (x < edge || y < edge || x >= s - edge || y >= s - edge) {
+                    shot.argb[(box[1] + y) * w + box[0] + x] = 0xFFFFFFFF.toInt()
+                }
+            }
+        }
+        val reading = recognizer.read(shot, rect)
+        assertEquals("Wood", reading[1, 4].guess)
+        assertTrue("barrier-covered rock should read as frozen", reading[1, 4].frozen)
+        assertFalse(reading[2, 5].frozen)
+        assertFalse("empty cells cannot be frozen", reading[3, 6].frozen)
     }
 
     @Test
